@@ -18,20 +18,22 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif']
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif']
+            }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     body {
-      font-family: 'Pretendard', -apple-system', BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -969,94 +971,82 @@
       }
     };
 
-    const GAS_SOURCE_CODE = `function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheets()[0];
-
-  function readNum(a1) {
-    var v = sheet.getRange(a1).getValue();
-    if (typeof v === "number" && !isNaN(v)) return v;
-    if (typeof v === "string") {
-      if (v.indexOf("#") === 0 || v.toLowerCase().indexOf("loading") !== -1) return null;
-      var n = Number(v.replace(/[^0-9.-]/g, ""));
-      return (!isNaN(n) && v.trim() !== "") ? n : null;
-    }
-    return null;
-  }
-
-  var kr = readNum("B1");
-  var qld = readNum("B2");
-  var nasdaqPrice = readNum("B4");
-  var nasdaqChangePct = readNum("B5");
-  var nasdaqTradeTime = sheet.getRange("B6").getValue();
-  var nasdaqTradeDate = "";
-  var isNasdaqClosed = false;
-
-  if (nasdaqTradeTime instanceof Date && !isNaN(nasdaqTradeTime.getTime())) {
-    nasdaqTradeDate = Utilities.formatDate(nasdaqTradeTime, "America/New_York", "yyyy.MM.dd");
-    var tradeHHmm = Number(Utilities.formatDate(nasdaqTradeTime, "America/New_York", "HHmm"));
-    var nowNyDate = Utilities.formatDate(new Date(), "America/New_York", "yyyy.MM.dd");
-    var nowHHmm = Number(Utilities.formatDate(new Date(), "America/New_York", "HHmm"));
-    if (nasdaqTradeDate < nowNyDate || tradeHHmm >= 1600 || (nasdaqTradeDate === nowNyDate && nowHHmm >= 1630)) {
-      isNasdaqClosed = true;
-    }
-  }
-
-  var lastRow = Math.max(2, sheet.getLastRow());
-
-  function readHistoryCols(startCol, tz, decimals) {
-    var numRows = lastRow - 1;
-    if (numRows <= 0) return [];
-    var values = sheet.getRange(2, startCol, numRows, 2).getValues();
-    var map = {};
-    for (var i = 0; i < values.length; i++) {
-      var dVal = values[i][0];
-      var cVal = values[i][1];
-      if (dVal instanceof Date && !isNaN(dVal.getTime()) && typeof cVal === "number" && !isNaN(cVal) && cVal > 0) {
-        var dateStr = Utilities.formatDate(dVal, tz, "yyyy.MM.dd");
-        map[dateStr] = Number(cVal.toFixed(decimals));
-      }
-    }
-    var dates = Object.keys(map).sort();
-    var result = [];
-    for (var j = 0; j < dates.length; j++) {
-      var dt = dates[j];
-      var close = map[dt];
-      var pct = null;
-      if (j > 0 && map[dates[j - 1]] > 0) {
-        pct = Number((((close - map[dates[j - 1]]) / map[dates[j - 1]]) * 100).toFixed(2));
-      }
-      result.push({
-        date: dt,
-        close: close,
-        changePct: pct
-      });
-    }
-    return result;
-  }
-
-  var nasdaqHistory = readHistoryCols(4, "America/New_York", 2);
-  var krHistory = readHistoryCols(7, "Asia/Seoul", 0);
-  var qldHistory = readHistoryCols(10, "America/New_York", 2);
-
-  var payload = {
-    kr: kr,
-    qld: qld,
-    nasdaqPrice: nasdaqPrice,
-    nasdaqChangePct: nasdaqChangePct,
-    nasdaqTradeDate: nasdaqTradeDate,
-    isNasdaqClosed: isNasdaqClosed,
-    nasdaqHistory: nasdaqHistory,
-    krHistory: krHistory,
-    qldHistory: qldHistory,
-    updatedAt: new Date().toISOString()
-  };
-
-  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
-}`;
+    const GAS_SOURCE_CODE = [
+      'function doGet(e) {',
+      '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+      '  var sheet = ss.getSheets()[0];',
+      '  function readNum(a1) {',
+      '    var v = sheet.getRange(a1).getValue();',
+      '    if (typeof v === "number" && !isNaN(v)) return v;',
+      '    if (typeof v === "string") {',
+      '      if (v.indexOf("#") === 0 || v.toLowerCase().indexOf("loading") !== -1) return null;',
+      '      var n = Number(v.replace(/[^0-9.-]/g, ""));',
+      '      return (!isNaN(n) && v.trim() !== "") ? n : null;',
+      '    }',
+      '    return null;',
+      '  }',
+      '  var kr = readNum("B1");',
+      '  var qld = readNum("B2");',
+      '  var nasdaqPrice = readNum("B4");',
+      '  var nasdaqChangePct = readNum("B5");',
+      '  var nasdaqTradeTime = sheet.getRange("B6").getValue();',
+      '  var nasdaqTradeDate = "";',
+      '  var isNasdaqClosed = false;',
+      '  if (nasdaqTradeTime instanceof Date && !isNaN(nasdaqTradeTime.getTime())) {',
+      '    nasdaqTradeDate = Utilities.formatDate(nasdaqTradeTime, "America/New_York", "yyyy.MM.dd");',
+      '    var tradeHHmm = Number(Utilities.formatDate(nasdaqTradeTime, "America/New_York", "HHmm"));',
+      '    var nowNyDate = Utilities.formatDate(new Date(), "America/New_York", "yyyy.MM.dd");',
+      '    var nowHHmm = Number(Utilities.formatDate(new Date(), "America/New_York", "HHmm"));',
+      '    if (nasdaqTradeDate < nowNyDate || tradeHHmm >= 1600 || (nasdaqTradeDate === nowNyDate && nowHHmm >= 1630)) {',
+      '      isNasdaqClosed = true;',
+      '    }',
+      '  }',
+      '  var lastRow = Math.max(2, sheet.getLastRow());',
+      '  function readHistoryCols(startCol, tz, decimals) {',
+      '    var numRows = lastRow - 1;',
+      '    if (numRows <= 0) return [];',
+      '    var values = sheet.getRange(2, startCol, numRows, 2).getValues();',
+      '    var map = {};',
+      '    for (var i = 0; i < values.length; i++) {',
+      '      var dVal = values[i][0];',
+      '      var cVal = values[i][1];',
+      '      if (dVal instanceof Date && !isNaN(dVal.getTime()) && typeof cVal === "number" && !isNaN(cVal) && cVal > 0) {',
+      '        var dateStr = Utilities.formatDate(dVal, tz, "yyyy.MM.dd");',
+      '        map[dateStr] = Number(cVal.toFixed(decimals));',
+      '      }',
+      '    }',
+      '    var dates = Object.keys(map).sort();',
+      '    var result = [];',
+      '    for (var j = 0; j < dates.length; j++) {',
+      '      var dt = dates[j];',
+      '      var close = map[dt];',
+      '      var pct = null;',
+      '      if (j > 0 && map[dates[j - 1]] > 0) {',
+      '        pct = Number((((close - map[dates[j - 1]]) / map[dates[j - 1]]) * 100).toFixed(2));',
+      '      }',
+      '      result.push({ date: dt, close: close, changePct: pct });',
+      '    }',
+      '    return result;',
+      '  }',
+      '  var payload = {',
+      '    kr: kr, qld: qld, nasdaqPrice: nasdaqPrice, nasdaqChangePct: nasdaqChangePct,',
+      '    nasdaqTradeDate: nasdaqTradeDate, isNasdaqClosed: isNasdaqClosed,',
+      '    nasdaqHistory: readHistoryCols(4, "America/New_York", 2),',
+      '    krHistory: readHistoryCols(7, "Asia/Seoul", 0),',
+      '    qldHistory: readHistoryCols(10, "America/New_York", 2),',
+      '    updatedAt: new Date().toISOString()',
+      '  };',
+      '  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);',
+      '}'
+    ].join('\n');
 
     function deepClone(obj) {
       return JSON.parse(JSON.stringify(obj));
+    }
+
+    function setElText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
     }
 
     let appState = deepClone(DEFAULT_APP_STATE);
@@ -1076,7 +1066,7 @@
     let isCombinedPortfolioExpanded = false;
 
     function getCurrentAsset() {
-      return appState.assets[appState.activeAsset] || appState.assets.kr;
+      return (appState && appState.assets && appState.assets[appState.activeAsset]) || appState.assets.kr;
     }
 
     function showToast(msg, duration = 2600) {
@@ -1116,7 +1106,7 @@
 
     function formatPrice(val, asset) {
       const num = Number(val) || 0;
-      if (asset.currency === 'USD') {
+      if (asset && asset.currency === 'USD') {
         return `$${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
       return `${Math.round(num).toLocaleString('ko-KR')}원`;
@@ -1446,9 +1436,6 @@
       };
     }
 
-    // -----------------------------------------------------------------------
-    // B. 일별 종가 + 나스닥 종가 + 매매 이력 병합 데이터 생성 (2026.01.01 ~ 현재)
-    // -----------------------------------------------------------------------
     function buildDailyComboSeries(asset) {
       const decimals = asset.decimals;
       const closeMap = {};
@@ -1517,7 +1504,6 @@
       const firstKnownAssetPrice = dates.map((dt) => closeMap[dt]).find((v) => v > 0) || Number(asset.basePrice) || Number(asset.currentPrice) || 0;
       const firstKnownNasdaq = hasNasdaqSeries ? (dates.map((dt) => nasdaqMap[dt]).find((v) => v > 0) || null) : null;
 
-      // 각 날짜 시점의 보유 주식수·기준 주식수를 역산하여 전 거래일 비중 막대 구성
       const firstDate = dates[0];
       let runningShares = Number(asset.heldShares) || 0;
       let runningBaseShares = Number(asset.baseShares) || 1;
@@ -1679,10 +1665,13 @@
       const container = document.getElementById('comboChartContainer');
       const footer = document.getElementById('chartScrollFooter');
       const rangeTextEl = document.getElementById('chartVisibleRangeText');
-      if (!container || typeof d3 === 'undefined') return;
+      if (!container) return;
+      if (typeof d3 === 'undefined') {
+        container.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">차트 라이브러리 로딩 중...</div>';
+        return;
+      }
 
-      const legendAssetEl = document.getElementById('legendAssetName');
-      if (legendAssetEl) legendAssetEl.textContent = `${asset.shortLabel} 종가`;
+      setElText('legendAssetName', `${asset.shortLabel} 종가`);
 
       container.innerHTML = '';
       const isDark = document.documentElement.classList.contains('dark');
@@ -1691,16 +1680,10 @@
 
       const updateReadout = (pt) => {
         if (!pt) return;
-        const titleEl = document.getElementById('chartPointTitle');
-        const priceEl = document.getElementById('chartPointPrice');
+        setElText('chartPointTitle', pt.titleLabel);
+        const ddStr = `${pt.drawdownPct >= 0 ? '+' : ''}${pt.drawdownPct.toFixed(2)}%`;
+        setElText('chartPointPrice', `${formatPrice(pt.price, asset)} (${ddStr})`);
         const nqEl = document.getElementById('chartPointNasdaq');
-        const ratioEl = document.getElementById('chartPointRatio');
-
-        if (titleEl) titleEl.textContent = pt.titleLabel;
-        if (priceEl) {
-          const ddStr = `${pt.drawdownPct >= 0 ? '+' : ''}${pt.drawdownPct.toFixed(2)}%`;
-          priceEl.textContent = `${formatPrice(pt.price, asset)} (${ddStr})`;
-        }
         if (nqEl) {
           if (pt.nasdaqClose && pt.nasdaqClose > 0) {
             nqEl.textContent = `나스닥 ${Number(pt.nasdaqClose).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1709,14 +1692,9 @@
             nqEl.classList.add('hidden');
           }
         }
-        if (ratioEl) {
-          ratioEl.textContent = `현금 ${pt.cashPct}% · 주식 ${pt.stockPct}%`;
-        }
+        setElText('chartPointRatio', `현금 ${pt.cashPct}% · 주식 ${pt.stockPct}%`);
       };
 
-      // ---------------------------------------------------------------------
-      // 모드 1: 일일 종가 + 나스닥 종가(이중 Y축) + 보유 비중 콤보 차트
-      // ---------------------------------------------------------------------
       if (activeChartMode === 'history') {
         if (footer) footer.classList.remove('hidden');
         const { series, hasNasdaqSeries } = buildDailyComboSeries(asset);
@@ -1748,7 +1726,6 @@
           ? viewportPlotWidth
           : Math.max(viewportPlotWidth, Math.round(series.length * stepPx));
 
-        // 좌측 Y축 스케일: 종목 주가
         const prices = series.map((d) => d.price).filter((v) => v > 0);
         const minRaw = prices.length ? d3.min(prices) : asset.basePrice * 0.8;
         const maxRaw = prices.length ? d3.max(prices) : asset.basePrice * 1.05;
@@ -1757,7 +1734,6 @@
           .domain([Math.max(0, minRaw - spread * 0.14), maxRaw + spread * 0.14])
           .range([plotHeight, 0]);
 
-        // 우측 Y축 스케일: 나스닥 지수
         const nqValues = hasNasdaqSeries ? series.map((d) => d.nasdaqClose).filter((v) => v && v > 0) : [];
         const nqMin = nqValues.length ? d3.min(nqValues) : 18000;
         const nqMax = nqValues.length ? d3.max(nqValues) : 20000;
@@ -1768,7 +1744,6 @@
 
         const yPct = d3.scaleLinear().domain([0, 100]).range([plotHeight, 0]);
 
-        // 3단 레이아웃: 왼쪽 고정 Y축 + 가운데 가로 스크롤/핀치 줌 차트 + 오른쪽 고정 나스닥 Y축
         const wrapper = document.createElement('div');
         wrapper.className = 'flex w-full h-full relative';
 
@@ -1789,7 +1764,6 @@
         wrapper.appendChild(rightAxisCol);
         container.appendChild(wrapper);
 
-        // 1) 왼쪽 고정 가격 Y축 SVG (종목 주가 · 앰버 톤)
         const leftSvg = d3.select(leftAxisCol)
           .append('svg')
           .attr('width', leftAxisWidth)
@@ -1808,7 +1782,6 @@
             .attr('font-size', '9.5px')
             .attr('font-weight', '800'));
 
-        // 2) 오른쪽 고정 나스닥 Y축 SVG (나스닥 지수 · 스카이 톤)
         if (hasNasdaqSeries) {
           const rightSvg = d3.select(rightAxisCol)
             .append('svg')
@@ -1829,7 +1802,6 @@
               .attr('font-weight', '800'));
         }
 
-        // 3) 스크롤 가능한 중앙 메인 차트 SVG
         const mainSvg = d3.select(scrollHost)
           .append('svg')
           .attr('width', canvasWidth)
@@ -1837,7 +1809,6 @@
 
         const g = mainSvg.append('g').attr('transform', `translate(0, ${topPad})`);
 
-        // 가로 그리드선
         yPrice.ticks(4).forEach((tickVal) => {
           g.append('line')
             .attr('x1', 0)
@@ -1857,7 +1828,6 @@
 
         const barW = Math.max(1.5, xBand.bandwidth());
 
-        // 현금% 상단 막대 + 주식% 하단 막대
         g.selectAll('.cash-bar')
           .data(series)
           .enter()
@@ -1880,7 +1850,6 @@
           .attr('rx', effectiveVisibleDays > 80 ? 0 : 2)
           .attr('fill', isDark ? 'rgba(99,102,241,0.48)' : 'rgba(79,70,229,0.42)');
 
-        // 나스닥 종가 꺾은선 (스카이 점선 · 뒤쪽 레이어)
         if (hasNasdaqSeries) {
           const nqLineGen = d3.line()
             .defined((d) => d.nasdaqClose && d.nasdaqClose > 0)
@@ -1898,7 +1867,6 @@
             .attr('d', nqLineGen);
         }
 
-        // 해당 종목 종가 꺾은선 (앰버 실선 · 전면 레이어)
         const lineGen = d3.line()
           .x((d) => xBand(d.date) + barW / 2)
           .y((d) => yPrice(d.price))
@@ -1911,7 +1879,6 @@
           .attr('stroke-width', effectiveVisibleDays > 100 ? 1.8 : 2.3)
           .attr('d', lineGen);
 
-        // 매매 체결일 강조 포인트 & 최신일 포인트
         const markerPoints = series.filter((d, idx) => d.hasTrade || idx === series.length - 1);
         g.selectAll('.trade-dot')
           .data(markerPoints)
@@ -1929,7 +1896,6 @@
           .attr('stroke', isDark ? '#0f172a' : '#ffffff')
           .attr('stroke-width', 1.6);
 
-        // X축 날짜 라벨 (줌 배율에 따라 자동 간격 조절)
         const labelEvery = Math.max(1, Math.round(effectiveVisibleDays / 5));
         series.forEach((d, idx) => {
           if (idx % labelEvery === 0 || idx === series.length - 1) {
@@ -1944,7 +1910,6 @@
           }
         });
 
-        // 터치/마우스 호버 수직 가이드선 & 히트 영역
         const focusLine = g.append('line')
           .attr('y1', 0)
           .attr('y2', plotHeight)
@@ -1987,7 +1952,6 @@
 
         scrollHost.addEventListener('scroll', updateVisibleRangeLabel, { passive: true });
 
-        // 모바일 두 손가락 핀치 줌 (Pinch-to-Zoom)
         let pinchStartDist = 0;
         let pinchStartDays = effectiveVisibleDays;
         let pinchFocalRatio = 0.5;
@@ -2018,7 +1982,6 @@
           }
         }, { passive: false });
 
-        // PC 마우스 휠 확대/축소
         scrollHost.addEventListener('wheel', (e) => {
           if (Math.abs(e.deltaY) >= Math.abs(e.deltaX) || e.ctrlKey) {
             e.preventDefault();
@@ -2030,7 +1993,6 @@
           }
         }, { passive: false });
 
-        // 스크롤 위치 정렬 (줌 앵커 유지 또는 최신일 정렬)
         const applyScrollPosition = () => {
           if (zoomAnchor && typeof zoomAnchor.focalRatio === 'number') {
             const offset = typeof zoomAnchor.focalOffsetPx === 'number'
@@ -2048,9 +2010,6 @@
         return;
       }
 
-      // ---------------------------------------------------------------------
-      // 모드 2: 1~10구간 계획 콤보 차트
-      // ---------------------------------------------------------------------
       if (footer) footer.classList.add('hidden');
       const nqEl = document.getElementById('chartPointNasdaq');
       if (nqEl) nqEl.classList.add('hidden');
@@ -2165,14 +2124,10 @@
         .on('mouseenter touchstart', (ev, d) => updateReadout(d));
     }
 
-    // -----------------------------------------------------------------------
-    // 전체 UI 렌더링
-    // -----------------------------------------------------------------------
     function applyCombinedPortfolioVisibility() {
       const details = document.getElementById('combinedPortfolioDetails');
-      const label = document.getElementById('combinedToggleLabel');
       if (details) details.classList.toggle('hidden', !isCombinedPortfolioExpanded);
-      if (label) label.textContent = isCombinedPortfolioExpanded ? '접기 ▴' : '펼치기 ▾';
+      setElText('combinedToggleLabel', isCombinedPortfolioExpanded ? '접기 ▴' : '펼치기 ▾');
     }
 
     function renderCombinedPortfolio() {
@@ -2193,22 +2148,26 @@
       const cashPct = Math.round((totalCashKrw / totalAllKrw) * 100);
       const stockPct = Math.max(0, 100 - cashPct);
 
-      document.getElementById('combinedRatioText').textContent = `통합 현금 ${cashPct}% · 주식 ${stockPct}%`;
-      document.getElementById('combinedTotalKrwText').textContent = formatMoneyShort(totalCashKrw + totalStockKrw, 'KRW');
-      document.getElementById('combinedCashKrwText').textContent = formatMoneyShort(totalCashKrw, 'KRW');
-      document.getElementById('combinedStockKrwText').textContent = formatMoneyShort(totalStockKrw, 'KRW');
-      document.getElementById('combinedFxText').textContent = `적용 환율 : 1 USD = ${Math.round(fx).toLocaleString()}원`;
-      document.getElementById('combinedBreakdownText').textContent = `테크TOP10 ${formatMoneyShort(krStock + krCash, 'KRW')} + QLD ${formatMoneyShort(qldStockKrw + qldCashKrw, 'KRW')}`;
-      document.getElementById('combinedCashBar').style.width = `${cashPct}%`;
-      document.getElementById('combinedStockBar').style.width = `${stockPct}%`;
+      setElText('combinedRatioText', `통합 현금 ${cashPct}% · 주식 ${stockPct}%`);
+      setElText('combinedTotalKrwText', formatMoneyShort(totalCashKrw + totalStockKrw, 'KRW'));
+      setElText('combinedCashKrwText', formatMoneyShort(totalCashKrw, 'KRW'));
+      setElText('combinedStockKrwText', formatMoneyShort(totalStockKrw, 'KRW'));
+      setElText('combinedFxText', `적용 환율 : 1 USD = ${Math.round(fx).toLocaleString()}원`);
+      setElText('combinedBreakdownText', `테크TOP10 ${formatMoneyShort(krStock + krCash, 'KRW')} + QLD ${formatMoneyShort(qldStockKrw + qldCashKrw, 'KRW')}`);
+      const cBar = document.getElementById('combinedCashBar');
+      const sBar = document.getElementById('combinedStockBar');
+      if (cBar) cBar.style.width = `${cashPct}%`;
+      if (sBar) sBar.style.width = `${stockPct}%`;
 
       const nBadge = document.getElementById('nasdaqHeaderBadge');
-      if (appState.nasdaqPrice) {
-        const pct = Number(appState.nasdaqChangePct || 0);
-        nBadge.textContent = `나스닥 ${Number(appState.nasdaqPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
-        nBadge.classList.remove('hidden');
-      } else {
-        nBadge.classList.add('hidden');
+      if (nBadge) {
+        if (appState.nasdaqPrice) {
+          const pct = Number(appState.nasdaqChangePct || 0);
+          nBadge.textContent = `나스닥 ${Number(appState.nasdaqPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+          nBadge.classList.remove('hidden');
+        } else {
+          nBadge.classList.add('hidden');
+        }
       }
 
       applyCombinedPortfolioVisibility();
@@ -2219,53 +2178,58 @@
       const latestDrop3 = dropDates.length ? dropDates[dropDates.length - 1] : (asset.lastDrop3Date || '2026.11.20');
 
       const chipsEl = document.getElementById('drop3HistoryChips');
-      chipsEl.innerHTML = '';
-      if (dropDates.length === 0) {
-        chipsEl.innerHTML = `<span class="text-[11px] font-bold text-slate-400">기록 없음 (평상시)</span>`;
-      } else {
-        dropDates.slice(-4).forEach((dt) => {
-          const span = document.createElement('span');
-          span.className = 'px-2 py-0.5 rounded-md bg-rose-100/80 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold';
-          span.textContent = dt;
-          chipsEl.appendChild(span);
-        });
+      if (chipsEl) {
+        chipsEl.innerHTML = '';
+        if (dropDates.length === 0) {
+          chipsEl.innerHTML = `<span class="text-[11px] font-bold text-slate-400">기록 없음 (평상시)</span>`;
+        } else {
+          dropDates.slice(-4).forEach((dt) => {
+            const span = document.createElement('span');
+            span.className = 'px-2 py-0.5 rounded-md bg-rose-100/80 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold';
+            span.textContent = dt;
+            chipsEl.appendChild(span);
+          });
+        }
       }
 
-      const liveEl = document.getElementById('nasdaqLiveValueText');
       if (appState.nasdaqPrice) {
         const pct = Number(appState.nasdaqChangePct || 0);
-        liveEl.textContent = `🇺🇸 ${Number(appState.nasdaqPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        setElText('nasdaqLiveValueText', `🇺🇸 ${Number(appState.nasdaqPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`);
       } else {
-        liveEl.textContent = '🇺🇸 IXIC 미연동';
+        setElText('nasdaqLiveValueText', '🇺🇸 IXIC 미연동');
       }
 
       const isPanic = m.dropFromPeakPct >= (20 * m.lev);
       const pill = document.getElementById('crisisTrackerModePill');
-      if (asset.mode === 'normal') {
-        pill.textContent = '평상시 안정';
-        pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0';
-      } else if (isPanic) {
-        pill.textContent = '대공황 (-20%↑)';
-        pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0';
-      } else {
-        pill.textContent = '일반 위기';
-        pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 shrink-0';
+      if (pill) {
+        if (asset.mode === 'normal') {
+          pill.textContent = '평상시 안정';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0';
+        } else if (isPanic) {
+          pill.textContent = '대공황 (-20%↑)';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0';
+        } else {
+          pill.textContent = '일반 위기';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 shrink-0';
+        }
       }
 
       const exitDate = isPanic ? addMonthsAndDays(latestDrop3, 2, 0) : addMonthsAndDays(latestDrop3, 1, 1);
       const dday = diffDaysFromToday(exitDate);
-      document.getElementById('activeExitRuleLabel').textContent = isPanic ? '공황 종료 예정 (+2개월)' : '종료 예정 (+1개월 1일)';
-      document.getElementById('activeExitDateText').textContent = exitDate;
-      document.getElementById('activeExitDdayBadge').textContent = dday === null ? '-' : (dday > 0 ? `D-${dday}` : (dday === 0 ? 'D-Day' : `D+${Math.abs(dday)}`));
+      setElText('activeExitRuleLabel', isPanic ? '공황 종료 예정 (+2개월)' : '종료 예정 (+1개월 1일)');
+      setElText('activeExitDateText', exitDate);
+      setElText('activeExitDdayBadge', dday === null ? '-' : (dday > 0 ? `D-${dday}` : (dday === 0 ? 'D-Day' : `D+${Math.abs(dday)}`)));
 
       const streak = Math.min(8, Math.max(0, Number(asset.consecutiveUpDays) || 0));
-      document.getElementById('upStreakCountBadge').textContent = `${streak} / 8일`;
+      setElText('upStreakCountBadge', `${streak} / 8일`);
       const dotsEl = document.getElementById('upStreakDots');
-      dotsEl.innerHTML = '';
-      for (let i = 1; i <= 8; i++) {
-        const dot = document.createElement('span');
-        dot.className = `h-2 flex-1 rounded-full ${i <= streak ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`;
-        dotsEl.appendChild(dot);
+      if (dotsEl) {
+        dotsEl.innerHTML = '';
+        for (let i = 1; i <= 8; i++) {
+          const dot = document.createElement('span');
+          dot.className = `h-2 flex-1 rounded-full ${i <= streak ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`;
+          dotsEl.appendChild(dot);
+        }
       }
     }
 
@@ -2280,20 +2244,23 @@
         }`;
       });
 
-      document.getElementById('crisisTabActiveBadge').classList.toggle('hidden', asset.mode !== 'crisis');
-      document.getElementById('normalTabActiveBadge').classList.toggle('hidden', asset.mode !== 'normal');
+      const cBadge = document.getElementById('crisisTabActiveBadge');
+      const nBadge = document.getElementById('normalTabActiveBadge');
+      if (cBadge) cBadge.classList.toggle('hidden', asset.mode !== 'crisis');
+      if (nBadge) nBadge.classList.toggle('hidden', asset.mode !== 'normal');
 
       if (isCrisisTab) {
-        document.getElementById('activeTableTitle').textContent = '■ 말뚝박기 표 (위기시)';
-        document.getElementById('activeTableSubtitle').textContent = `-${m.maxCrisisDropPct}% 말뚝박기 기준 (구간당 ${m.crisisStepPct}% · 10%씩 분할 매수)`;
-        document.getElementById('activeTableLastColHeader').textContent = '누적 매수';
+        setElText('activeTableTitle', '■ 말뚝박기 표 (위기시)');
+        setElText('activeTableSubtitle', `-${m.maxCrisisDropPct}% 말뚝박기 기준 (구간당 ${m.crisisStepPct}% · 10%씩 분할 매수)`);
+        setElText('activeTableLastColHeader', '누적 매수');
       } else {
-        document.getElementById('activeTableTitle').textContent = '■ 리밸런싱 표 (평상시)';
-        document.getElementById('activeTableSubtitle').textContent = `구간당 ${m.normalStepPct}% 하락마다 10%씩 현금화`;
-        document.getElementById('activeTableLastColHeader').textContent = '누적 매도';
+        setElText('activeTableTitle', '■ 리밸런싱 표 (평상시)');
+        setElText('activeTableSubtitle', `구간당 ${m.normalStepPct}% 하락마다 10%씩 현금화`);
+        setElText('activeTableLastColHeader', '누적 매도');
       }
 
       const tbody = document.getElementById('activeTableBody');
+      if (!tbody) return;
       tbody.innerHTML = '';
       const rows = isCrisisTab ? m.crisisRows : m.normalRows;
       const activeHeldStep = isCrisisTab ? m.heldCrisisStep : m.heldNormalStep;
@@ -2329,9 +2296,9 @@
 
     function renderTradeHistory(asset) {
       const listEl = document.getElementById('tradeHistoryList');
-      const countEl = document.getElementById('historyCountBadge');
       const items = [...(asset.history || [])].sort((a, b) => b.date.localeCompare(a.date));
-      countEl.textContent = `총 ${items.length}건`;
+      setElText('historyCountBadge', `총 ${items.length}건`);
+      if (!listEl) return;
 
       if (items.length === 0) {
         listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">등록된 매매 이력이 없습니다.</p>`;
@@ -2376,11 +2343,15 @@
     }
 
     function updateReadOnlyUi() {
-      document.getElementById('readOnlyHeaderBadge').classList.toggle('hidden', !isReadOnlyMode);
-      document.getElementById('openTradeModalBtn').classList.toggle('hidden', isReadOnlyMode);
+      const roBadge = document.getElementById('readOnlyHeaderBadge');
+      const openTrade = document.getElementById('openTradeModalBtn');
       const heroNotice = document.getElementById('readOnlyHeroNotice');
-      heroNotice.classList.toggle('hidden', !isReadOnlyMode);
-      heroNotice.classList.toggle('flex', isReadOnlyMode);
+      if (roBadge) roBadge.classList.toggle('hidden', !isReadOnlyMode);
+      if (openTrade) openTrade.classList.toggle('hidden', isReadOnlyMode);
+      if (heroNotice) {
+        heroNotice.classList.toggle('hidden', !isReadOnlyMode);
+        heroNotice.classList.toggle('flex', isReadOnlyMode);
+      }
 
       const roBtn = document.getElementById('toggleReadOnlyBtn');
       if (roBtn) {
@@ -2397,161 +2368,164 @@
 
     function updateCloudStatusUi() {
       const dot = document.getElementById('cloudStatusDot');
-      const label = document.getElementById('cloudStatusLabel');
       const badge = document.getElementById('cloudModalBadge');
-      const lastText = document.getElementById('cloudLastSyncText');
       const actions = document.getElementById('ghConnectedActions');
       const inviteHint = document.getElementById('inviteLockedHint');
 
       if (ghConfig.token) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-        label.textContent = '동기화됨';
-        badge.textContent = 'GitHub Gist 연결됨';
-        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
-        lastText.textContent = `마지막 동기화 : ${ghConfig.lastSync || '방금 전'} (ID: ${ghConfig.gistId ? ghConfig.gistId.slice(0, 8) + '...' : '자동생성'})`;
-        actions.classList.remove('hidden');
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        setElText('cloudStatusLabel', '동기화됨');
+        if (badge) {
+          badge.textContent = 'GitHub Gist 연결됨';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+        }
+        setElText('cloudLastSyncText', `마지막 동기화 : ${ghConfig.lastSync || '방금 전'} (ID: ${ghConfig.gistId ? ghConfig.gistId.slice(0, 8) + '...' : '자동생성'})`);
+        if (actions) actions.classList.remove('hidden');
         if (inviteHint) inviteHint.classList.add('hidden');
       } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-        label.textContent = '동기화';
-        badge.textContent = '브라우저 로컬 저장';
-        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
-        lastText.textContent = '토큰 등록 시 비공개 Gist에 자동 동기화됩니다.';
-        actions.classList.add('hidden');
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        setElText('cloudStatusLabel', '동기화');
+        if (badge) {
+          badge.textContent = '브라우저 로컬 저장';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+        }
+        setElText('cloudLastSyncText', '토큰 등록 시 비공개 Gist에 자동 동기화됩니다.');
+        if (actions) actions.classList.add('hidden');
         if (inviteHint) inviteHint.classList.remove('hidden');
       }
     }
 
     function renderAll() {
-      const asset = getCurrentAsset();
-      const m = calculateMetrics(asset);
+      try {
+        const asset = getCurrentAsset();
+        const m = calculateMetrics(asset);
 
-      // 헤더 & 종목 탭
-      document.getElementById('headerTitle').textContent = asset.shortLabel;
-      document.getElementById('lastUpdatedText').textContent = `업데이트 : ${asset.lastUpdated}`;
+        setElText('headerTitle', asset.shortLabel);
+        setElText('lastUpdatedText', `업데이트 : ${asset.lastUpdated}`);
 
-      document.querySelectorAll('.asset-tab-btn').forEach((btn) => {
-        const active = btn.dataset.asset === asset.id;
-        btn.className = `asset-tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
-          active
-            ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-        }`;
-      });
+        document.querySelectorAll('.asset-tab-btn').forEach((btn) => {
+          const active = btn.dataset.asset === asset.id;
+          btn.className = `asset-tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+            active
+              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`;
+        });
 
-      const modeBadge = document.getElementById('modeBadgeBtn');
-      const modeDot = document.getElementById('modeDot');
-      const modeLabel = document.getElementById('modeLabel');
-      if (asset.mode === 'crisis') {
-        modeBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 select-none shadow-2xs bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60';
-        modeDot.className = 'w-2 h-2 rounded-full bg-rose-500';
-        modeLabel.textContent = `위기모드 (-${m.maxCrisisDropPct}%)`;
-      } else {
-        modeBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 select-none shadow-2xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60';
-        modeDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        modeLabel.textContent = `평상시 (${m.normalStepPct}% 간격)`;
+        const modeBadge = document.getElementById('modeBadgeBtn');
+        const modeDot = document.getElementById('modeDot');
+        if (modeBadge && modeDot) {
+          if (asset.mode === 'crisis') {
+            modeBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 select-none shadow-2xs bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60';
+            modeDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            setElText('modeLabel', `위기모드 (-${m.maxCrisisDropPct}%)`);
+          } else {
+            modeBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 select-none shadow-2xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60';
+            modeDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            setElText('modeLabel', `평상시 (${m.normalStepPct}% 간격)`);
+          }
+        }
+
+        renderCombinedPortfolio();
+
+        setElText('currentRatioHeadline', `현금 ${m.cashPct}% / 주식 ${m.stockPct}%`);
+        const heldStep = asset.mode === 'crisis' ? m.heldCrisisStep : m.heldNormalStep;
+        const priceStep = asset.mode === 'crisis' ? m.priceCrisisStep : m.priceNormalStep;
+        setElText('heldStepBadge', `보유: ${asset.mode === 'crisis' ? '말뚝' : '평시'} ${heldStep}구간`);
+        setElText('priceStepBadge', `주가: ${priceStep}구간대`);
+
+        const dropGapPct = asset.currentPrice > 0 ? ((m.nextDropTargetPrice - asset.currentPrice) / asset.currentPrice) * 100 : 0;
+        const reboundGapPct = asset.currentPrice > 0 ? ((m.reboundTargetPrice - asset.currentPrice) / asset.currentPrice) * 100 : 0;
+        setElText('dropDistanceLabel', asset.mode === 'crisis' ? '▼ 다음 매수:' : '▼ 다음 매도:');
+        setElText('dropDistanceText', `${formatPrice(m.nextDropTargetPrice, asset)} (${dropGapPct.toFixed(1)}%)`);
+        setElText('reboundDistanceText', `${formatPrice(m.reboundTargetPrice, asset)} (${reboundGapPct >= 0 ? '+' : ''}${reboundGapPct.toFixed(1)}%)`);
+
+        setElText('cashPctLabel', `현금 비중 ${m.cashPct}%`);
+        setElText('stockPctLabel', `주식 비중 ${m.stockPct}%`);
+        const cashBar = document.getElementById('cashBar');
+        const stockBar = document.getElementById('stockBar');
+        if (cashBar) cashBar.style.width = `${m.cashPct}%`;
+        if (stockBar) stockBar.style.width = `${m.stockPct}%`;
+
+        setElText('basePriceDisplay', formatPrice(asset.basePrice, asset));
+        setElText('baseDateDisplay', asset.baseDate);
+        setElText('currentPriceDisplay', formatPrice(asset.currentPrice, asset));
+        setElText('priceUpdatedAtDisplay', asset.priceUpdatedAt);
+
+        const ddEl = document.getElementById('drawdownDisplay');
+        if (ddEl) {
+          ddEl.textContent = `${m.drawdownPct >= 0 ? '+' : ''}${m.drawdownPct.toFixed(2)}%`;
+          ddEl.className = `text-sm sm:text-base font-extrabold mt-0.5 ${m.drawdownPct < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+        }
+        setElText('baseSharesDisplay', `기준 ${asset.baseShares.toLocaleString()}주`);
+
+        setElText('stockEvalDisplay', formatMoneyShort(m.stockEval, asset.currency));
+        setElText('stockEvalSubDisplay', `${asset.heldShares.toLocaleString()}주 평가`);
+        setElText('cashBalanceDisplay', formatMoneyShort(asset.cashBalance, asset.currency));
+        setElText('cashBalanceSubDisplay', `현금 비중 ${m.cashPct}%`);
+        setElText('totalAssetDisplay', formatMoneyShort(m.totalAsset, asset.currency));
+        setElText('shareGrowthDisplay', m.shareDiff > 0
+          ? `최초 대비 +${m.shareDiff.toLocaleString()}주 (+${m.shareGrowthPct.toFixed(1)}%)`
+          : `최초 ${asset.initialBaseShares.toLocaleString()}주 유지`);
+
+        setElText('totalHoldingsSummary', `보유 ${asset.heldShares.toLocaleString()}주 / 기준 ${asset.baseShares.toLocaleString()}주`);
+        const accGrid = document.getElementById('accountsGrid');
+        if (accGrid) {
+          accGrid.innerHTML = '';
+          (asset.subAccounts || []).forEach((acc) => {
+            const card = document.createElement('div');
+            card.className = 'p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70';
+            card.innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold">${acc.name}</span>
+                <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${Number(acc.shares || 0).toLocaleString()}주</span>
+              </div>
+              <p class="text-[10px] text-slate-400 truncate mt-0.5">${acc.note || ''}</p>
+            `;
+            accGrid.appendChild(card);
+          });
+        }
+
+        const krDays = (appState.dailyHistory?.kr || []).length;
+        const qldDays = (appState.dailyHistory?.qld || []).length;
+        const nqDays = (appState.dailyHistory?.nasdaq || []).length;
+        const assetDays = asset.id === 'kr' ? krDays : qldDays;
+        setElText('dailyHistoryStatusBadge', `종가 누적: ${asset.shortLabel} ${assetDays}일 · 나스닥 ${nqDays}일`);
+
+        updateChartModeButtonsUi();
+        renderComboChart(asset, m);
+
+        if (asset.mode === 'crisis') {
+          setElText('nextDropBadgeLabel', '▼ 추가 하락 대응');
+          setElText('nextDropStepLabel', `다음 ${m.nextDropStep}구간 (-${m.nextDropPct}%)`);
+          setElText('nextDropPrice', formatPrice(m.nextDropTargetPrice, asset));
+          setElText('nextDropActionText', `+${m.nextDropDeltaShares.toLocaleString()}주 매수`);
+          setElText('nextDropRatioDesc', `목표 비중 전환 : 현금 ${m.nextDropTargetCashPct}% / 주식 ${m.nextDropTargetStockPct}% (누적 ${m.nextDropTotalShares.toLocaleString()}주)`);
+          setElText('quickDropActionBtn', '이 구간 매수 입력하기');
+        } else {
+          setElText('nextDropBadgeLabel', '▼ 평시 구간 하락 매도');
+          setElText('nextDropStepLabel', `다음 ${m.nextDropStep}구간 (-${m.nextDropPct}%)`);
+          setElText('nextDropPrice', formatPrice(m.nextDropTargetPrice, asset));
+          setElText('nextDropActionText', `-${m.nextDropDeltaShares.toLocaleString()}주 매도`);
+          setElText('nextDropRatioDesc', `목표 비중 전환 : 현금 ${m.nextDropTargetCashPct}% / 주식 ${m.nextDropTargetStockPct}% (잔여 ${m.nextDropTotalShares.toLocaleString()}주)`);
+          setElText('quickDropActionBtn', '이 구간 매도 입력하기');
+        }
+
+        setElText('reboundTargetStepLabel', `▲ V자 반등 (+2구간 상승)`);
+        setElText('reboundTargetStepSubLabel', m.reboundStep === 0 ? '전고점 (0%) 회복 시' : `${m.reboundStep}구간 (-${m.reboundDropPct}%) 도달 시`);
+        setElText('reboundTargetPrice', formatPrice(m.reboundTargetPrice, asset));
+        setElText('reboundActionText', `현금 ${m.cashPct}% 전액 몰빵 (+${m.reboundBuyShares.toLocaleString()}주)`);
+
+        renderCrisisTracker(asset, m);
+        renderStepTable(asset, m);
+        renderTradeHistory(asset);
+        updateReadOnlyUi();
+        updateCloudStatusUi();
+      } catch (err) {
+        console.error('renderAll error:', err);
       }
-
-      // 통합 포트폴리오
-      renderCombinedPortfolio();
-
-      // 상단 요약 카드
-      document.getElementById('currentRatioHeadline').textContent = `현금 ${m.cashPct}% / 주식 ${m.stockPct}%`;
-      const heldStep = asset.mode === 'crisis' ? m.heldCrisisStep : m.heldNormalStep;
-      const priceStep = asset.mode === 'crisis' ? m.priceCrisisStep : m.priceNormalStep;
-      document.getElementById('heldStepBadge').textContent = `보유: ${asset.mode === 'crisis' ? '말뚝' : '평시'} ${heldStep}구간`;
-      document.getElementById('priceStepBadge').textContent = `주가: ${priceStep}구간대`;
-
-      const dropGapPct = asset.currentPrice > 0 ? ((m.nextDropTargetPrice - asset.currentPrice) / asset.currentPrice) * 100 : 0;
-      const reboundGapPct = asset.currentPrice > 0 ? ((m.reboundTargetPrice - asset.currentPrice) / asset.currentPrice) * 100 : 0;
-      document.getElementById('dropDistanceLabel').textContent = asset.mode === 'crisis' ? '▼ 다음 매수:' : '▼ 다음 매도:';
-      document.getElementById('dropDistanceText').textContent = `${formatPrice(m.nextDropTargetPrice, asset)} (${dropGapPct.toFixed(1)}%)`;
-      document.getElementById('reboundDistanceText').textContent = `${formatPrice(m.reboundTargetPrice, asset)} (${reboundGapPct >= 0 ? '+' : ''}${reboundGapPct.toFixed(1)}%)`;
-
-      document.getElementById('cashPctLabel').textContent = `현금 비중 ${m.cashPct}%`;
-      document.getElementById('stockPctLabel').textContent = `주식 비중 ${m.stockPct}%`;
-      document.getElementById('cashBar').style.width = `${m.cashPct}%`;
-      document.getElementById('stockBar').style.width = `${m.stockPct}%`;
-
-      document.getElementById('basePriceDisplay').textContent = formatPrice(asset.basePrice, asset);
-      document.getElementById('baseDateDisplay').textContent = asset.baseDate;
-      document.getElementById('currentPriceDisplay').textContent = formatPrice(asset.currentPrice, asset);
-      document.getElementById('priceUpdatedAtDisplay').textContent = asset.priceUpdatedAt;
-
-      const ddEl = document.getElementById('drawdownDisplay');
-      ddEl.textContent = `${m.drawdownPct >= 0 ? '+' : ''}${m.drawdownPct.toFixed(2)}%`;
-      ddEl.className = `text-sm sm:text-base font-extrabold mt-0.5 ${m.drawdownPct < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
-      document.getElementById('baseSharesDisplay').textContent = `기준 ${asset.baseShares.toLocaleString()}주`;
-
-      document.getElementById('stockEvalDisplay').textContent = formatMoneyShort(m.stockEval, asset.currency);
-      document.getElementById('stockEvalSubDisplay').textContent = `${asset.heldShares.toLocaleString()}주 평가`;
-      document.getElementById('cashBalanceDisplay').textContent = formatMoneyShort(asset.cashBalance, asset.currency);
-      document.getElementById('cashBalanceSubDisplay').textContent = `현금 비중 ${m.cashPct}%`;
-      document.getElementById('totalAssetDisplay').textContent = formatMoneyShort(m.totalAsset, asset.currency);
-      document.getElementById('shareGrowthDisplay').textContent = m.shareDiff > 0
-        ? `최초 대비 +${m.shareDiff.toLocaleString()}주 (+${m.shareGrowthPct.toFixed(1)}%)`
-        : `최초 ${asset.initialBaseShares.toLocaleString()}주 유지`;
-
-      // 계좌별 보유 현황
-      document.getElementById('totalHoldingsSummary').textContent = `보유 ${asset.heldShares.toLocaleString()}주 / 기준 ${asset.baseShares.toLocaleString()}주`;
-      const accGrid = document.getElementById('accountsGrid');
-      accGrid.innerHTML = '';
-      (asset.subAccounts || []).forEach((acc) => {
-        const card = document.createElement('div');
-        card.className = 'p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70';
-        card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">${acc.name}</span>
-            <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${Number(acc.shares || 0).toLocaleString()}주</span>
-          </div>
-          <p class="text-[10px] text-slate-400 truncate mt-0.5">${acc.note || ''}</p>
-        `;
-        accGrid.appendChild(card);
-      });
-
-      // 종가 누적 배지
-      const krDays = (appState.dailyHistory?.kr || []).length;
-      const qldDays = (appState.dailyHistory?.qld || []).length;
-      const nqDays = (appState.dailyHistory?.nasdaq || []).length;
-      const assetDays = asset.id === 'kr' ? krDays : qldDays;
-      document.getElementById('dailyHistoryStatusBadge').textContent = `종가 누적: ${asset.shortLabel} ${assetDays}일 · 나스닥 ${nqDays}일`;
-
-      // 차트 & 구간표 & 이력
-      updateChartModeButtonsUi();
-      renderComboChart(asset, m);
-
-      // 다음 액션 카드
-      if (asset.mode === 'crisis') {
-        document.getElementById('nextDropBadgeLabel').textContent = '▼ 추가 하락 대응';
-        document.getElementById('nextDropStepLabel').textContent = `다음 ${m.nextDropStep}구간 (-${m.nextDropPct}%)`;
-        document.getElementById('nextDropPrice').textContent = formatPrice(m.nextDropTargetPrice, asset);
-        document.getElementById('nextDropActionText').textContent = `+${m.nextDropDeltaShares.toLocaleString()}주 매수`;
-        document.getElementById('nextDropRatioDesc').textContent = `목표 비중 전환 : 현금 ${m.nextDropTargetCashPct}% / 주식 ${m.nextDropTargetStockPct}% (누적 ${m.nextDropTotalShares.toLocaleString()}주)`;
-        document.getElementById('quickDropActionBtn').textContent = '이 구간 매수 입력하기';
-      } else {
-        document.getElementById('nextDropBadgeLabel').textContent = '▼ 평시 구간 하락 매도';
-        document.getElementById('nextDropStepLabel').textContent = `다음 ${m.nextDropStep}구간 (-${m.nextDropPct}%)`;
-        document.getElementById('nextDropPrice').textContent = formatPrice(m.nextDropTargetPrice, asset);
-        document.getElementById('nextDropActionText').textContent = `-${m.nextDropDeltaShares.toLocaleString()}주 매도`;
-        document.getElementById('nextDropRatioDesc').textContent = `목표 비중 전환 : 현금 ${m.nextDropTargetCashPct}% / 주식 ${m.nextDropTargetStockPct}% (잔여 ${m.nextDropTotalShares.toLocaleString()}주)`;
-        document.getElementById('quickDropActionBtn').textContent = '이 구간 매도 입력하기';
-      }
-
-      document.getElementById('reboundTargetStepLabel').textContent = `▲ V자 반등 (+2구간 상승)`;
-      document.getElementById('reboundTargetStepSubLabel').textContent = m.reboundStep === 0 ? '전고점 (0%) 회복 시' : `${m.reboundStep}구간 (-${m.reboundDropPct}%) 도달 시`;
-      document.getElementById('reboundTargetPrice').textContent = formatPrice(m.reboundTargetPrice, asset);
-      document.getElementById('reboundActionText').textContent = `현금 ${m.cashPct}% 전액 몰빵 (+${m.reboundBuyShares.toLocaleString()}주)`;
-
-      renderCrisisTracker(asset, m);
-      renderStepTable(asset, m);
-      renderTradeHistory(asset);
-      updateReadOnlyUi();
-      updateCloudStatusUi();
     }
 
-    // -----------------------------------------------------------------------
-    // 구글 시트 시세 + 환율 + 일별 종가 누적 조회
-    // -----------------------------------------------------------------------
     async function refreshPricesFromGoogleSheet(silent = false) {
       if (isRefreshingPrice) return;
       isRefreshingPrice = true;
@@ -2621,7 +2595,6 @@
           appState.hasNasdaqHistoryFeed = true;
         }
 
-        // B4~B6 실시간/당일 나스닥 확정치가 D1 과거 종가표보다 먼저 갱신된 경우 즉시 병합
         if (Number(data.nasdaqPrice) > 0) {
           const liveNqDate = data.nasdaqTradeDate ? normalizeDateDot(data.nasdaqTradeDate) : todayDot;
           if (liveNqDate >= HISTORY_START_DATE) {
@@ -2643,7 +2616,6 @@
           }
         });
 
-        // B5 당일 나스닥 등락률(-3% 이하) 직접 판정 보완
         const liveNqPct = (data.nasdaqChangePct !== null && data.nasdaqChangePct !== undefined)
           ? Number(data.nasdaqChangePct)
           : null;
@@ -2664,7 +2636,6 @@
           appState.assets.qld.lastDrop3Date = latestDrop;
         }
 
-        // 8거래일 연속 상승 카운터 역산 (당일 하락 시 즉시 0으로 리셋)
         let streak = 0;
         if (liveNqPct !== null && !isNaN(liveNqPct) && liveNqPct <= 0) {
           streak = 0;
@@ -2705,9 +2676,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // GitHub Gist 클라우드 동기화
-    // -----------------------------------------------------------------------
     async function pushToGist(silent = false) {
       if (!ghConfig.token || isSyncingGh) return;
       isSyncingGh = true;
@@ -2828,16 +2796,13 @@
       } catch (e) {}
     }
 
-    // -----------------------------------------------------------------------
-    // 매매 입력 및 삭제 처리
-    // -----------------------------------------------------------------------
     function openTradeModal(preset = {}) {
       if (isReadOnlyMode) {
         showToast('🔒 조회 전용 모드입니다.');
         return;
       }
       const asset = getCurrentAsset();
-      document.getElementById('tradeModalTitle').textContent = `${asset.shortLabel} · 매매 체결 입력`;
+      setElText('tradeModalTitle', `${asset.shortLabel} · 매매 체결 입력`);
       document.getElementById('tradeDateInput').value = preset.date || getTodayDash();
       document.getElementById('tradeTypeInput').value = preset.type || '매수';
       document.getElementById('tradePriceInput').value = preset.price !== undefined ? preset.price : asset.currentPrice;
@@ -2863,22 +2828,20 @@
 
     function closeTradeModal() {
       const modal = document.getElementById('tradeModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
     }
 
     function updateTradeTypeFields() {
       const type = document.getElementById('tradeTypeInput').value;
       const asset = getCurrentAsset();
       const depositWrap = document.getElementById('depositFieldWrap');
-      const priceLabel = document.getElementById('tradePriceLabel');
-      const sharesLabel = document.getElementById('tradeSharesLabel');
-      const depositLabel = document.getElementById('tradeDepositLabel');
-
-      depositWrap.classList.toggle('hidden', type !== '추가입금');
-      depositLabel.textContent = `추가 입금액 (${asset.unitSuffix})`;
-      priceLabel.textContent = type === '전고가갱신' ? `새 기준가 (${asset.unitSuffix})` : `체결 단가 (${asset.unitSuffix})`;
-      sharesLabel.textContent = type === '전고가갱신' ? '동시 추가 매수 수량 (주)' : '체결 수량 (주)';
+      if (depositWrap) depositWrap.classList.toggle('hidden', type !== '추가입금');
+      setElText('tradeDepositLabel', `추가 입금액 (${asset.unitSuffix})`);
+      setElText('tradePriceLabel', type === '전고가갱신' ? `새 기준가 (${asset.unitSuffix})` : `체결 단가 (${asset.unitSuffix})`);
+      setElText('tradeSharesLabel', type === '전고가갱신' ? '동시 추가 매수 수량 (주)' : '체결 수량 (주)');
     }
 
     function recalcDepositPreview() {
@@ -2893,8 +2856,8 @@
       const addedBase = Math.floor(deposit / price);
       const buyShares = Math.round(addedBase * (m.stockPct / 100));
       document.getElementById('tradeSharesInput').value = buyShares;
-      document.getElementById('depositCalcHint').textContent =
-        `100% 기준 +${addedBase.toLocaleString()}주 증가 · 현재 주식 비중(${m.stockPct}%) 유지를 위해 ${buyShares.toLocaleString()}주 매수, 나머지 현금 편입`;
+      setElText('depositCalcHint',
+        `100% 기준 +${addedBase.toLocaleString()}주 증가 · 현재 주식 비중(${m.stockPct}%) 유지를 위해 ${buyShares.toLocaleString()}주 매수, 나머지 현금 편입`);
     }
 
     function handleTradeSubmit(e) {
@@ -3000,18 +2963,13 @@
       showToast('🗑️ 매매 이력이 삭제되었습니다.');
     }
 
-    // -----------------------------------------------------------------------
-    // 이벤트 바인딩 초기화
-    // -----------------------------------------------------------------------
     function initEventListeners() {
-      // 테마 토글
       document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         try { localStorage.setItem('rich_theme', isDark ? 'dark' : 'light'); } catch (e) {}
         renderAll();
       });
 
-      // 종목 탭 전환
       document.querySelectorAll('.asset-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           appState.activeAsset = btn.dataset.asset;
@@ -3027,14 +2985,12 @@
         });
       });
 
-      // 통합 포트폴리오 펼치기/접기
       document.getElementById('toggleCombinedPortfolioBtn')?.addEventListener('click', () => {
         isCombinedPortfolioExpanded = !isCombinedPortfolioExpanded;
         try { localStorage.setItem(STORAGE_KEY_COMBINED_EXPANDED, String(isCombinedPortfolioExpanded)); } catch (e) {}
         applyCombinedPortfolioVisibility();
       });
 
-      // 기간 조회 버튼 (1주 / 1달 / 1년)
       document.querySelectorAll('.chart-range-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -3043,14 +2999,6 @@
         });
       });
 
-      document.addEventListener('click', (e) => {
-        const rangeBtn = e.target.closest('.chart-range-btn');
-        if (rangeBtn) {
-          setChartRange(rangeBtn.dataset.chartRange);
-        }
-      });
-
-      // 줌 확대(+) / 축소(-) 버튼
       document.getElementById('zoomInChartBtn')?.addEventListener('click', () => {
         activeChartMode = 'history';
         updateChartModeButtonsUi();
@@ -3063,7 +3011,6 @@
         applyChartZoomDays(chartVisibleDays * 1.38, 0.85, null);
       });
 
-      // 차트 모드 전환 (매매 추이 / 구간 계획)
       document.querySelectorAll('.chart-mode-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeChartMode = btn.dataset.chartMode;
@@ -3073,7 +3020,6 @@
         });
       });
 
-      // 최신 구간 점프 버튼
       document.getElementById('jumpLatestChartBtn')?.addEventListener('click', () => {
         const scrollHost = document.getElementById('comboChartScrollHost');
         if (scrollHost) {
@@ -3081,31 +3027,27 @@
         }
       });
 
-      // 시세 새로고침
       document.getElementById('refreshPriceBtn')?.addEventListener('click', () => {
         refreshPricesFromGoogleSheet(false);
       });
 
-      // 자동 새로고침 간격 전환 (0 -> 1 -> 5)
       document.getElementById('autoRefreshBtn')?.addEventListener('click', () => {
         autoRefreshMinutes = autoRefreshMinutes === 0 ? 1 : (autoRefreshMinutes === 1 ? 5 : 0);
         try { localStorage.setItem(STORAGE_KEY_AUTO_REFRESH, String(autoRefreshMinutes)); } catch (e) {}
         clearInterval(autoRefreshTimerId);
         const dot = document.getElementById('autoRefreshDot');
-        const label = document.getElementById('autoRefreshLabel');
         if (autoRefreshMinutes > 0) {
-          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-          label.textContent = `자동:${autoRefreshMinutes}분`;
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+          setElText('autoRefreshLabel', `자동:${autoRefreshMinutes}분`);
           autoRefreshTimerId = setInterval(() => refreshPricesFromGoogleSheet(true), autoRefreshMinutes * 60000);
           showToast(`⏱️ 장중 자동 시세 갱신 (${autoRefreshMinutes}분 간격) 켜짐`);
         } else {
-          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-          label.textContent = '자동:끔';
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+          setElText('autoRefreshLabel', '자동:끔');
           showToast('자동 시세 갱신 꺼짐');
         }
       });
 
-      // 삼성노트 복사
       document.getElementById('copySamsungNoteBtn')?.addEventListener('click', async () => {
         const asset = getCurrentAsset();
         const m = calculateMetrics(asset);
@@ -3125,7 +3067,6 @@
         }
       });
 
-      // 매매 입력 모달 열기/닫기
       document.getElementById('openTradeModalBtn')?.addEventListener('click', () => openTradeModal());
       document.getElementById('closeTradeModalBtn')?.addEventListener('click', closeTradeModal);
       document.getElementById('cancelTradeModalBtn')?.addEventListener('click', closeTradeModal);
@@ -3151,7 +3092,6 @@
 
       document.getElementById('tradeForm')?.addEventListener('submit', handleTradeSubmit);
 
-      // 다음 액션 카드 퀵 버튼
       document.getElementById('quickDropActionBtn')?.addEventListener('click', () => {
         const asset = getCurrentAsset();
         const m = calculateMetrics(asset);
@@ -3174,15 +3114,14 @@
         });
       });
 
-      // 현재 주가 빠른 수정 모달
       document.getElementById('openQuickPriceModalBtn')?.addEventListener('click', () => {
         if (isReadOnlyMode) {
           showToast('🔒 조회 전용 모드입니다.');
           return;
         }
         const asset = getCurrentAsset();
-        document.getElementById('quickPriceModalTitle').textContent = `${asset.shortLabel} · 현재 주가 수정`;
-        document.getElementById('quickPriceInputLabel').textContent = `현재 주가 (${asset.unitSuffix})`;
+        setElText('quickPriceModalTitle', `${asset.shortLabel} · 현재 주가 수정`);
+        setElText('quickPriceInputLabel', `현재 주가 (${asset.unitSuffix})`);
         document.getElementById('quickPriceInput').value = asset.currentPrice;
         document.getElementById('quickPriceDateInput').value = dotToDashDate(asset.priceUpdatedAt || getTodayDot());
         const updateQuickPreview = () => {
@@ -3190,8 +3129,8 @@
           const dd = asset.basePrice > 0 ? ((val - asset.basePrice) / asset.basePrice) * 100 : 0;
           const stepUnit = asset.mode === 'crisis' ? 5 * asset.leverage : 2.5 * asset.leverage;
           const step = Math.min(10, Math.max(0, Math.floor(Math.max(0, -dd) / stepUnit)));
-          document.getElementById('quickPreviewDrawdown').textContent = `${dd >= 0 ? '+' : ''}${dd.toFixed(2)}%`;
-          document.getElementById('quickPreviewStep').textContent = `${step}구간대`;
+          setElText('quickPreviewDrawdown', `${dd >= 0 ? '+' : ''}${dd.toFixed(2)}%`);
+          setElText('quickPreviewStep', `${step}구간대`);
         };
         updateQuickPreview();
         document.getElementById('quickPriceInput').oninput = updateQuickPreview;
@@ -3202,8 +3141,10 @@
 
       const closeQuickPriceModal = () => {
         const modal = document.getElementById('quickPriceModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
       };
       document.getElementById('closeQuickPriceModalBtn')?.addEventListener('click', closeQuickPriceModal);
       document.getElementById('cancelQuickPriceModalBtn')?.addEventListener('click', closeQuickPriceModal);
@@ -3224,28 +3165,27 @@
         closeQuickPriceModal();
       });
 
-      // 설정 모달
       document.getElementById('openSettingsModalBtn')?.addEventListener('click', () => {
         if (isReadOnlyMode) {
           showToast('🔒 조회 전용 모드에서는 설정을 변경할 수 없습니다.');
           return;
         }
         const asset = getCurrentAsset();
-        document.getElementById('settingsModalTitle').textContent = `${asset.shortLabel} · 운용 기준 설정`;
+        setElText('settingsModalTitle', `${asset.shortLabel} · 운용 기준 설정`);
         document.getElementById('settingInterestRegimeInput').value = appState.interestRegime;
         document.getElementById('settingGoogleSheetUrlInput').value = appState.googleSheetUrl || '';
-        document.getElementById('settingBasePriceLabel').textContent = `기준가 (${asset.unitSuffix})`;
+        setElText('settingBasePriceLabel', `기준가 (${asset.unitSuffix})`);
         document.getElementById('settingBasePriceInput').value = asset.basePrice;
         document.getElementById('settingBaseDateInput').value = dotToDashDate(asset.baseDate);
         document.getElementById('settingBaseSharesInput').value = asset.baseShares;
         document.getElementById('settingInitialBaseSharesInput').value = asset.initialBaseShares;
-        document.getElementById('settingCashBalanceLabel').textContent = `현금 예수금 (${asset.unitSuffix})`;
+        setElText('settingCashBalanceLabel', `현금 예수금 (${asset.unitSuffix})`);
         document.getElementById('settingCashBalanceInput').value = asset.cashBalance;
         document.getElementById('settingModeInput').value = asset.mode;
         document.getElementById('settingNormalStepInput').value = asset.normalStepPct;
         document.getElementById('settingCrisisStepInput').value = asset.crisisStepPct;
         document.getElementById('settingMaxCrisisDropInput').value = asset.maxCrisisDropPct;
-        document.getElementById('googleSheetTestResult').classList.add('hidden');
+        document.getElementById('googleSheetTestResult')?.classList.add('hidden');
 
         const modal = document.getElementById('settingsModal');
         modal.classList.remove('hidden');
@@ -3254,8 +3194,10 @@
 
       const closeSettingsModal = () => {
         const modal = document.getElementById('settingsModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
       };
       document.getElementById('closeSettingsModalBtn')?.addEventListener('click', closeSettingsModal);
 
@@ -3319,7 +3261,6 @@
         showToast('현재 종목 데이터가 기본값으로 초기화되었습니다.');
       });
 
-      // 클라우드 동기화 모달
       document.getElementById('openCloudModalBtn')?.addEventListener('click', () => {
         document.getElementById('ghTokenInput').value = ghConfig.token || '';
         document.getElementById('ghGistIdInput').value = ghConfig.gistId || '';
@@ -3333,8 +3274,10 @@
 
       const closeCloudModal = () => {
         const modal = document.getElementById('cloudModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
       };
       document.getElementById('closeCloudModalBtn')?.addEventListener('click', closeCloudModal);
 
@@ -3347,7 +3290,7 @@
         } else {
           if (appState.editPin) {
             document.getElementById('unlockPinInput').value = '';
-            document.getElementById('unlockPinError').classList.add('hidden');
+            document.getElementById('unlockPinError')?.classList.add('hidden');
             const pm = document.getElementById('pinUnlockModal');
             pm.classList.remove('hidden');
             pm.classList.add('flex');
@@ -3368,8 +3311,10 @@
 
       const closePinModal = () => {
         const pm = document.getElementById('pinUnlockModal');
-        pm.classList.add('hidden');
-        pm.classList.remove('flex');
+        if (pm) {
+          pm.classList.add('hidden');
+          pm.classList.remove('flex');
+        }
       };
       document.getElementById('closePinUnlockModalBtn')?.addEventListener('click', closePinModal);
       document.getElementById('cancelPinUnlockBtn')?.addEventListener('click', closePinModal);
@@ -3383,7 +3328,7 @@
           renderAll();
           showToast('🔓 잠금이 해제되었습니다.');
         } else {
-          document.getElementById('unlockPinError').classList.remove('hidden');
+          document.getElementById('unlockPinError')?.classList.remove('hidden');
         }
       });
 
@@ -3430,7 +3375,6 @@
         showToast('클라우드 연결이 해제되었습니다.');
       });
 
-      // 구간표 탭 전환
       document.querySelectorAll('.table-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTableTab = btn.dataset.tableTab;
@@ -3439,7 +3383,6 @@
         });
       });
 
-      // 위기 트래커 수동 보정
       document.getElementById('addDrop3DateBtn')?.addEventListener('click', () => {
         const val = normalizeDateDot(document.getElementById('lastDrop3DateInput').value);
         if (!val) return;
@@ -3472,7 +3415,6 @@
         showToast('급락일 기록이 초기화되었습니다.');
       });
 
-      // 매매 이력 삭제 (2단계 확인)
       document.getElementById('tradeHistoryList')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.delete-trade-btn');
         if (!btn) return;
@@ -3491,17 +3433,19 @@
       });
     }
 
-    // -----------------------------------------------------------------------
-    // 앱 부트스트랩
-    // -----------------------------------------------------------------------
-    document.addEventListener('DOMContentLoaded', () => {
+    function bootApp() {
       try {
         const savedTheme = localStorage.getItem('rich_theme');
         if (savedTheme === 'dark') document.documentElement.classList.add('dark');
       } catch (e) {}
 
-      loadLocalState();
-      activeTableTab = getCurrentAsset().mode || 'crisis';
+      try {
+        loadLocalState();
+        activeTableTab = getCurrentAsset().mode || 'crisis';
+      } catch (e) {
+        console.error('loadLocalState error:', e);
+      }
+
       initEventListeners();
       renderAll();
       applyInviteParamsFromUrl();
@@ -3509,7 +3453,13 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
   </script>
 </body>
 </html>
